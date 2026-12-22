@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halcyon Sun Fix for Windows 10 and 11</title>
+  <meta name="description" content="Download the Halcyon Sun compatibility patch for Windows 10 and 11. Fixes the DirectDraw crash at 0x0043107B and helps with default.flo and joystick detection errors.">
+  <link rel="canonical" href="https://estysd.github.io/HalcyonSunFix/">
+  <style>
+    :root { color-scheme: light dark; font: 100%/1.6 system-ui, sans-serif; }
+    body { max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+    h1, h2 { line-height: 1.2; }
+    li { margin-block: .4rem; }
+    a { text-underline-offset: .18em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Halcyon Sun Fix for Windows 10 and 11</h1>
+    <p>A compatibility patch for Halcyon Sun (2002), including
+      <span lang="de">Raumschiff Halcyon Sun</span> and
+      <span lang="ru">Солнце Халкиона</span>. It fixes the DirectDraw crash at
+      <code>0x0043107B</code> when starting the game.</p>
+    <p><strong><a href="https://github.com/EstySD/HalcyonSunFix/releases/latest/download/HalcyonSunFix-Offline.exe">Download HalcyonSunFix-Offline.exe</a></strong>
+      · <a href="https://github.com/EstySD/HalcyonSunFix/releases/latest">Release notes and checksums</a></p>
+
+    <h2>Install the fix</h2>
+    <ol>
+      <li>Close the game and its launcher.</li>
+      <li>Run the offline installer and select the original <code>HSLauncher.exe</code> in your game folder.</li>
+      <li>Choose <strong>Install fix</strong>, then <strong>Open launcher</strong>. Use the launcher for future sessions.</li>
+    </ol>
+    <p>The installer checks that your game edition is supported before patching. It requires a writable game folder and .NET Framework 4.5 or later.</p>
+
+    <h2>Startup errors</h2>
+    <ul>
+      <li><strong>DirectDraw crash at <code>0x0043107B</code></strong> — install the fix, then start the game through its launcher.</li>
+      <li><strong>Cannot open <code>default.flo</code></strong> — use <code>HSLauncher.exe</code> to launch the game with an episode.</li>
+      <li><strong>Unable to detect joystick</strong> — the fix enables mouse input on supported default English and German configurations.</li>
+    </ul>
+    <p><a href="https://github.com/EstySD/HalcyonSunFix">Source code and full documentation in English, German and Russian</a></p>
+  </main>
+</body>
+</html>
