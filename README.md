@@ -22,7 +22,7 @@ Fixes startup issues including **DirectDraw crashes at 0x0043107B**, missing **d
 
 **Returning players:** Use the launcher to resume. If hardware detection hangs, close the launcher and use **Start episode** in the utility to start a selected episode from the beginning. This can replace the current checkpoint. Back up save.txt and game_state.dat first if needed.
 
-**Updating from 1.0:** Keep the existing Russian installation. Use the new utility for language selection and episode launch. **Remove fix** restores the original launcher. Keep the HS folder until removal.
+**Updating from 1.0 or 1.1:** Run the new utility, choose **Remove fix**, then **Install fix**. Older generated configurations are recognized as part of the fix, so rollback and reinstall are clean. Keep the HS folder until removal.
 
 ## Deutsch
 
@@ -44,24 +44,27 @@ Für die deutsche Ausgabe **Raumschiff Halcyon Sun** von Singularity Software. D
 
 Для продолжения игры используйте лаунчер. Если проверка оборудования зависла, закройте лаунчер и выберите **Начать эпизод** в утилите. Эпизод начнётся заново, игра может заменить точку продолжения. При необходимости сохраните копии save.txt и game_state.dat.
 
-**Обновление с 1.0.** Русскую версию повторно патчить не нужно. Скачайте новую утилиту и выберите установленный лаунчер. Для отката нажмите **Удалить исправление**. До удаления храните папку HS вместе с игрой.
+**Обновление с 1.0 или 1.1.** Скачайте новую утилиту и выберите установленный лаунчер. Нажмите **Удалить исправление**, затем **Установить исправление**: старые сгенерированные файлы распознаются и удаляются корректно. Для обновления конфигурации дисплея переустановка нужна и русской версии. До удаления храните папку HS вместе с игрой.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
 | Cannot open default.flo | Use HSLauncher.exe or Start episode. Do not start the root Halcyon Sun.exe directly. |
-| Unsupported launcher | Restore the original HSLauncher.exe for your edition. Third-party replacement launchers are not supported. |
+| Unsupported launcher | Restore the original HSLauncher.exe for your edition. Builds from source also accept the specific English KRBDZSKL launcher distributed by My Abandonware, paired with the supported English game executable. |
 | Graphics initialization failed | Try Primary Hardware Display Driver, 800×600, 16-bit. Move older wrapper DLLs out of the game root before installing. |
 | Unable to detect joystick | The fix enables mouse input on known factory EN/DE configurations. For custom settings, back up Configuration.cfg and set JR_CfgOptMouse ( 1 ). |
 | devio_init failed (setup.cpp line 100) | DirectInput failed in a restricted test folder. Retry from a normal writable game installation. The fix does not change Windows permissions. |
 | Black screen after switching apps | Bring the game window back to the foreground. |
+| 3D scenes are very dark while 2D and cutscenes look normal | Reinstall the fix. The generated dgVoodoo.conf uses fake fullscreen to avoid the wrapper's dark fullscreen 3D path. |
 
 Requires a writable game folder, .NET Framework 4.5+ and a compatible graphics driver. The executables are unsigned. [SHA-256 checksums](https://github.com/EstySD/HalcyonSunFix/releases/latest/download/SHA256SUMS.txt) are included with each release. The smaller [online installer](https://github.com/EstySD/HalcyonSunFix/releases/latest/download/HalcyonSunFix.exe) downloads dgVoodoo2 from its upstream release with a fallback to the pinned v1.0.0 mirror.
 
 ## How it works
 
-The hardware profiler uses system DirectDraw. The game runs from HS\Game.exe with the local x86 DDraw.dll and D3DImm.dll from dgVoodoo2, keeping those libraries away from MProfile.exe. The installer stores the original launcher in HS\HSLauncher.original and changes three executable paths in HSLauncher.exe. The root game executable stays untouched.
+The hardware profiler uses system DirectDraw. The game runs from HS\Game.exe with the local x86 DDraw.dll and D3DImm.dll from dgVoodoo2, keeping those libraries away from MProfile.exe. The installer stores the pre-installation launcher in HS\HSLauncher.original and changes three executable paths in HSLauncher.exe. Removing the fix restores the launcher that was present before installation. The root game executable stays untouched.
+
+The generated dgVoodoo.conf disables the watermark and uses fake fullscreen, so the game fills the screen in a borderless window through the desktop compositor. This avoids the wrapper's direct fullscreen presentation path, where rendered 3D becomes very dark while 2D and pre-rendered cutscenes stay bright.
 
 On supported international editions, the installer also updates the stock epexe.dat override when present and enables mouse input for the exact factory configurations. Removal reverses these edits when the files still match. Custom settings are preserved. No game files are distributed.
 
@@ -74,6 +77,7 @@ Run each test in a fresh Windows PowerShell process against an original game fol
 ```powershell
 powershell -NoProfile -File .\Test-Fix.ps1 -GameFolder "D:\Games\HalcyonSun"
 powershell -NoProfile -File .\Test-Fix.ps1 -GameFolder "D:\Games\HalcyonSun" -Installer .\HalcyonSunFix.exe
+powershell -NoProfile -File .\Test-DisplayTrialChecks.ps1
 ```
 
 All 12 episode arguments were tested with fixtures. Gameplay verification covers the first mission only. For support, include the edition, Windows version, GPU and exact error in [Issues](https://github.com/EstySD/HalcyonSunFix/issues). Please do not upload game files.

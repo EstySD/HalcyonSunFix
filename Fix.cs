@@ -9,13 +9,15 @@ using System.Windows.Forms;
 using System.Threading.Tasks;
 
 [assembly: System.Reflection.AssemblyTitle("Halcyon Sun Fix")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
 
 public static class Fix {
     static bool ru=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="ru";
     static string T(string russian,string english) { return ru?russian:english; }
     const string Intl="383B8B5E72BC9400B47495242123BAA021881B3E9339F849FCC357BE14E6A72D";
     const string IntlPatched="CC1321B097DD987245C646D6F5036A94AB3608497514955993DEB6DCA59653D9";
+    const string Krbdzskl="BD51E09310CEC7BAD81D9EF6CA02AF34769F4A8872F7BD3C493BD14BD76D3BEB";
+    const string KrbdzsklPatched="2B836124B682001B13F5B86B67F15F9B4E47ABAF033D39BD0BD275A4581E9618";
     const string En="B026DBDF0D5D9D6E022F1099929F0BDCD11C19FC1004F67C4E8979A7BE7A6026";
     const string De="6F3B718C4169F1C75FCE819E97E6F6305232769A0BC02A98DECEECBFB8F5394F";
     const string Original = "0C0200CFDD9F746526E2CB4A6F59879DB05DFDA9B70C5202C934E143787D687D";
@@ -25,10 +27,10 @@ public static class Fix {
     const string Url = "https://github.com/dege-diosg/dgVoodoo2/releases/download/v2.87.8/dgVoodoo2_87_8.zip";
     const string Mirror = "https://github.com/EstySD/HalcyonSunFix/releases/download/v1.0.0/dgVoodoo2_87_8.zip";
 #if OFFLINE
-    static string Title { get { return "Halcyon Sun Fix 1.1 • " + T("Офлайн","Offline"); } }
+    static string Title { get { return "Halcyon Sun Fix 1.2 • " + T("Офлайн","Offline"); } }
     static string SourceInfo { get { return T("Все файлы уже в комплекте. Интернет не нужен.","Includes all required files. No internet needed."); } }
 #else
-    static string Title { get { return "Halcyon Sun Fix 1.1 • " + T("Онлайн","Online"); } }
+    static string Title { get { return "Halcyon Sun Fix 1.2 • " + T("Онлайн","Online"); } }
     static string SourceInfo { get { return T("Скачаем dgVoodoo с GitHub (9 МБ).","Downloads dgVoodoo from GitHub (9 MB)."); } }
     sealed class DownloadClient : WebClient {
         protected override WebRequest GetWebRequest(Uri uri) {
@@ -63,7 +65,9 @@ public static class Fix {
     static readonly string[] Hashes = {Game,Original,
         "3CA5E2EA7CBCB9565D9D6A4BB4030C83C06170052A9B4F3552274C5360024AB7",
         "930E9061F3A476B9A7B33ED80DF44AE8A9A9A712D05A3E3E2F07A4B22E9C8B74",
-        "3E8EE1BFE948539C0B05761B0F45B6ED240F840724D6726D9C486A44852B4508"};
+        "01420E3E783893970A8F9E1C4833D58AC52FD53ABEAFB3B26028AC8A57FB76F8"};
+    // v1.1.0 generated configuration without fake fullscreen; accepted only for a clean upgrade/removal.
+    const string LegacyConfig="3E8EE1BFE948539C0B05761B0F45B6ED240F840724D6726D9C486A44852B4508";
     static string Hash(byte[] bytes) {
         using(var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","");
     }
@@ -77,13 +81,24 @@ public static class Fix {
         using(var input=zip.GetEntry(name).Open())
         using(var output=new MemoryStream()) { input.CopyTo(output); return output.ToArray(); }
     }
-    static bool VerifyFolder(string dir,string gameHash,string launcherHash) {
+    static byte[] Config(byte[] package,Encoding enc) {
+        using(var zip=new ZipArchive(new MemoryStream(package),ZipArchiveMode.Read)) {
+            string cfg=enc.GetString(Entry(zip,"dgVoodoo.conf"))
+                .Replace("FullScreenMode                       = true","FullScreenMode                       = false")
+                .Replace("dgVoodooWatermark                   = true","dgVoodooWatermark                   = false")
+                .Replace("FullscreenAttributes                 = \r\n","FullscreenAttributes                 = fake\r\n");
+            return enc.GetBytes(cfg+"\r\n");
+        }
+    }
+    static bool VerifyFolder(string dir,string gameHash,string launcherHash,bool legacyConfig=false) {
         if(!Directory.Exists(dir) || (File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0 ||
            Directory.GetFileSystemEntries(dir).Length!=Names.Length) return false;
         for(int i=0;i<Names.Length;i++) {
             string file=Path.Combine(dir,Names[i]);
             string expected=i==0?gameHash:i==1?launcherHash:Hashes[i];
-            if(!File.Exists(file) || (File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0 || Hash(Read(file))!=expected) return false;
+            if(!File.Exists(file) || (File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0) return false;
+            string actual=Hash(Read(file));
+            if(actual!=expected && !(legacyConfig && i==4 && actual==LegacyConfig)) return false;
         }
         return true;
     }
@@ -157,14 +172,16 @@ public static class Fix {
                 }
         var original=Read(launcher);
         string current=Hash(original);
-        bool intl=current==Intl || current==IntlPatched;
-        string originalHash=intl?Intl:Original, patchedHash=intl?IntlPatched:Patched;
-        Check(current==(undo?patchedHash:originalHash),T("Неподдерживаемый HSLauncher.exe. Выберите оригинальный лаунчер.","Unsupported HSLauncher.exe. Use the original launcher."));
+        bool alternate=current==Krbdzskl || current==KrbdzsklPatched;
+        bool intl=alternate || current==Intl || current==IntlPatched;
+        string originalHash=alternate?Krbdzskl:intl?Intl:Original;
+        string patchedHash=alternate?KrbdzsklPatched:intl?IntlPatched:Patched;
+        Check(current==(undo?patchedHash:originalHash),T("Неподдерживаемая версия HSLauncher.exe.","Unsupported HSLauncher.exe version."));
         if(undo) {
             Check(Directory.Exists(hs) && (File.GetAttributes(hs)&FileAttributes.ReparsePoint)==0,T("Проверьте папку HS.","Check the HS folder."));
             var backup=Read(Path.Combine(hs,Names[1]));
             Check(Hash(backup)==originalHash,T("Резервная копия лаунчера повреждена.","The launcher backup is damaged."));
-            bool clean=VerifyFolder(hs,File.Exists(Path.Combine(root,"Halcyon Sun.exe"))?Hash(Read(Path.Combine(root,"Halcyon Sun.exe"))):"",originalHash);
+            bool clean=VerifyFolder(hs,File.Exists(Path.Combine(root,"Halcyon Sun.exe"))?Hash(Read(Path.Combine(root,"Halcyon Sun.exe"))):"",originalHash,true);
             UpdateLauncher(root,launcher,backup,patchedHash,intl,true);
             if(clean) {
                 foreach(string file in Names) File.Delete(Path.Combine(hs,file));
@@ -174,14 +191,21 @@ public static class Fix {
         }
         byte[] game=Read(Path.Combine(root,"Halcyon Sun.exe"));
         string gameHash=Hash(game);
-        Check(intl?(gameHash==En || gameHash==De):gameHash==Game,T("Эта версия игры не поддерживается. Файлы не изменены.","Unsupported game and launcher combination. No files changed."));
+        bool supportedGame = alternate ? gameHash==En : intl ? gameHash==En || gameHash==De : gameHash==Game;
+        Check(supportedGame,T("Эта версия игры не поддерживается. Файлы не изменены.","Unsupported game and launcher combination. No files changed."));
         foreach(string f in new[]{"DDraw.dll","D3DImm.dll"})
             Check(!File.Exists(Path.Combine(root,f)),T("В папке игры уже есть ","Game folder already contains ")+f+T(". Сначала уберите прежний графический фикс.",". Move the previous graphics fix first."));
         var enc=Encoding.GetEncoding(28591);
         byte[] patched=enc.GetBytes(enc.GetString(original).Replace("Halcyon Sun.exe",@"HS\Game.exe".PadRight(15,'\0')));
         Check(Hash(patched)==patchedHash,T("Ошибка проверки исправления.","Patch verification failed."));
         if(Directory.Exists(hs)) {
-            Check(VerifyFolder(hs,gameHash,originalHash),T("Папка HS уже занята. Сохраните её отдельно перед установкой.","The HS folder is in use. Back it up separately first."));
+            Check(VerifyFolder(hs,gameHash,originalHash,true),T("Папка HS уже занята. Сохраните её отдельно перед установкой.","The HS folder is in use. Back it up separately first."));
+            string config=Path.Combine(hs,Names[4]);
+            if(Hash(Read(config))==LegacyConfig) {
+                byte[] data=Package();
+                Check(Hash(data)==Zip,T("Архив dgVoodoo не прошёл проверку. Установка остановлена.","The dgVoodoo archive failed verification. Installation stopped."));
+                Swap(config,Config(data,enc),LegacyConfig);
+            }
         } else {
             byte[] data=Package();
             Check(Hash(data)==Zip,T("Архив dgVoodoo не прошёл проверку. Установка остановлена.","The dgVoodoo archive failed verification. Installation stopped."));
@@ -189,10 +213,7 @@ public static class Fix {
             Directory.CreateDirectory(stage);
             try {
                 using(var zip=new ZipArchive(new MemoryStream(data),ZipArchiveMode.Read)) {
-                    string cfg=enc.GetString(Entry(zip,"dgVoodoo.conf"))
-                        .Replace("FullScreenMode                       = true","FullScreenMode                       = false")
-                        .Replace("dgVoodooWatermark                   = true","dgVoodooWatermark                   = false");
-                    var files=new[]{game,original,Entry(zip,"MS/x86/DDraw.dll"),Entry(zip,"MS/x86/D3DImm.dll"),enc.GetBytes(cfg+"\r\n")};
+                    var files=new[]{game,original,Entry(zip,"MS/x86/DDraw.dll"),Entry(zip,"MS/x86/D3DImm.dll"),Config(data,enc)};
                     for(int i=0;i<Names.Length;i++) File.WriteAllBytes(Path.Combine(stage,Names[i]),files[i]);
                 }
                 Check(VerifyFolder(stage,gameHash,originalHash),T("Проверка комплекта не пройдена.","File verification failed."));
@@ -247,8 +268,8 @@ public static class Fix {
             episode.Visible=caption.Visible=start.Visible=false;
             try {
                 string hash=Hash(Read(Path.Combine(folder,"HSLauncher.exe")));
-                undo=hash==Patched || hash==IntlPatched;
-                Check(undo || hash==Original || hash==Intl,T("Эта версия лаунчера не поддерживается.","Unsupported launcher. Select the original HSLauncher.exe."));
+                undo=hash==Patched || hash==IntlPatched || hash==KrbdzsklPatched;
+                Check(undo || hash==Original || hash==Intl || hash==Krbdzskl,T("Эта версия лаунчера не поддерживается.","Unsupported HSLauncher.exe version."));
                 action.Text=undo?T("Удалить исправление","Remove fix"):T("Установить исправление","Install fix");
                 info.Text=SourceInfo+T(" Сохраним лаунчер. Для стандартных настроек EN и DE включим мышь."," Launcher backup included. Stock EN and DE settings will use mouse input.");
                 action.Enabled=true;

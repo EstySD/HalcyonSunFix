@@ -47,8 +47,14 @@ try {
     [IO.Directory]::Delete($flows.FullName)
     [IO.Directory]::Delete("$work\data")
     'PASS 12 episode arguments'
-    if ((Get-Digest $launcher) -notin 'CC1321B097DD987245C646D6F5036A94AB3608497514955993DEB6DCA59653D9','B9B8F107E984F3E33101604A0EE31E3933065C43860C1611EA76E1117AF9FAE7') { throw 'Launcher mismatch' }
+    $expectedLauncher = @{
+        '383B8B5E72BC9400B47495242123BAA021881B3E9339F849FCC357BE14E6A72D' = 'CC1321B097DD987245C646D6F5036A94AB3608497514955993DEB6DCA59653D9'
+        '0C0200CFDD9F746526E2CB4A6F59879DB05DFDA9B70C5202C934E143787D687D' = 'B9B8F107E984F3E33101604A0EE31E3933065C43860C1611EA76E1117AF9FAE7'
+        'BD51E09310CEC7BAD81D9EF6CA02AF34769F4A8872F7BD3C493BD14BD76D3BEB' = '2B836124B682001B13F5B86B67F15F9B4E47ABAF033D39BD0BD275A4581E9618'
+    }
+    if ((Get-Digest $launcher) -ne $expectedLauncher[$original]) { throw 'Launcher mismatch' }
     if ($epHash -and (Get-Digest $episodePath) -ne '2A9E00CC30A516EB89A3D35BB0818A70CA2065A8D2DC320E5974D7A256B5C5AE') { throw 'Wrong episode executable' }
+    if ((Get-Digest (Join-Path $work 'HS\dgVoodoo.conf')) -ne '01420E3E783893970A8F9E1C4833D58AC52FD53ABEAFB3B26028AC8A57FB76F8') { throw 'Wrong wrapper config' }
     'PASS install'
     $blocked = $false
     try { [Fix]::Apply($work,$false) } catch { $blocked = $true }
@@ -59,6 +65,15 @@ try {
     if ((Get-Digest $cfg) -ne $cfgHash) { throw 'Config not restored' }
     if ($epHash -and (Get-Digest $episodePath) -ne $epHash) { throw 'Episode override not restored' }
     'PASS rollback'
+    [Fix]::Apply($work,$false)
+    $wrapperCfg = Join-Path $work 'HS\dgVoodoo.conf'
+    $latin = [Text.Encoding]::GetEncoding(28591)
+    $legacyCfg = $latin.GetString([IO.File]::ReadAllBytes($wrapperCfg)).Replace('FullscreenAttributes                 = fake','FullscreenAttributes                 = ')
+    [IO.File]::WriteAllBytes($wrapperCfg, $latin.GetBytes($legacyCfg))
+    if ((Get-Digest $wrapperCfg) -ne '3E8EE1BFE948539C0B05761B0F45B6ED240F840724D6726D9C486A44852B4508') { throw 'Wrong legacy wrapper fixture' }
+    [Fix]::Apply($work,$true)
+    if ((Get-Digest $launcher) -ne $original -or (Test-Path -LiteralPath "$work\HS")) { throw 'Legacy removal failed' }
+    'PASS legacy config removal'
     if ([IO.File]::ReadAllText($save) -ne 'sentinel') { throw 'Save changed' }
     'PASS save preserved'
     [IO.File]::WriteAllText($launcher,'unsupported')

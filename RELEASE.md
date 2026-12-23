@@ -1,17 +1,16 @@
-**[Download offline installer · Скачать офлайн-версию · Offline-Version herunterladen](https://github.com/EstySD/HalcyonSunFix/releases/download/v1.1.0/HalcyonSunFix-Offline.exe)** (9.1 MiB)
+**[Download offline installer · Скачать офлайн-версию · Offline-Version herunterladen](https://github.com/EstySD/HalcyonSunFix/releases/download/v1.2.0/HalcyonSunFix-Offline.exe)** (9.1 MiB)
 
 ### English
-- Adds Brightstar Games English and Singularity Software German editions alongside the original Russian release.
-- English and Russian UI with automatic language selection and a manual switch.
-- Enables mouse input on stock EN/DE configs and corrects the German epexe.dat launcher override.
-- Direct episode selection if the launcher stalls. Starting an episode may replace the current checkpoint. Use HSLauncher to resume.
+- Fixes dark real-time 3D scenes by using dgVoodoo fake fullscreen (a borderless window through the desktop compositor). 2D and pre-rendered cutscenes keep their colors.
+- Recognizes clean installations created by version 1.1, so **Remove fix** followed by **Install fix** upgrades cleanly.
+- Accepts the source-built English KRBDZSKL launcher distributed by My Abandonware when paired with the supported English game executable.
 
 ### Deutsch
-Unterstützung für **Raumschiff Halcyon Sun**. **Browse** → **HSLauncher.exe** → **Install fix** → **Open launcher**. Zum Fortsetzen den Launcher verwenden. **Start episode** beginnt die Episode von vorn.
+Behebt dunkle Echtzeit-3D-Szenen im Vollbild durch dgVoodoo-Fake-Fullscreen (ein randloses Fenster über den Desktop-Compositor). 2D und vorgerenderte Zwischensequenzen behalten ihre Farben. Saubere Installationen von Version 1.1 werden erkannt und lassen sich mit **Remove fix** → **Install fix** aktualisieren. Unterstützt außerdem den aus dem Quellcode erstellten englischen KRBDZSKL-Launcher von My Abandonware zusammen mit der unterstützten englischen Spiele-EXE.
 
 ### Русский
-Добавлены английское и немецкое издания, переключение языка и запуск выбранного эпизода. Если уже установлен фикс 1.0 для «Солнца Халкиона», просто откройте новую утилиту. Для продолжения с сохранения используйте лаунчер.
+Исправлены тёмные 3D-сцены в полноэкранном режиме: dgVoodoo запускает игру в fake fullscreen (окно без рамки через композитор рабочего стола), поэтому 3D, 2D и пререндеренные ролики сохраняют цвета. Чистые установки версии 1.1 распознаются и обновляются через **Удалить исправление** → **Установить исправление**. Добавлена поддержка английского лаунчера KRBDZSKL из сборки от исходников (My Abandonware) в паре с поддерживаемой английской версией игры.
 
 [Installation and troubleshooting / Инструкция](https://github.com/EstySD/HalcyonSunFix#readme) · [Issues](https://github.com/EstySD/HalcyonSunFix/issues)
 
-42 automated checks passed across three builds and two installers. First mission tested in English and German. Other episodes have not been played through. Unsigned Windows executables. No game files included.
+Installer tests passed for the online and offline builds, including rollback and legacy 1.1 upgrade. 34 display-trial checks passed. First mission tested in fake fullscreen. Other episodes have not been played through. Unsigned Windows executables. No game files included.
